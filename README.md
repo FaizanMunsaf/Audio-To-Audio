@@ -1,159 +1,44 @@
-# 🎙️ VoiceOS — Setup Guide
+# VoiceOS: speech-to-speech AI assistant
 
-> Whisper Tiny → Qwen3:4b (Ollama) → Kokoro TTS → Streamlit UI
+**Talk to an LLM and hear it answer: Whisper speech-to-text, a Gemini reply, and Kokoro text-to-speech, in a small Streamlit app.**
 
----
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
+![Whisper](https://img.shields.io/badge/Whisper-tiny-412991?logo=openai&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-REST-8E75B2?logo=googlegemini&logoColor=white)
+![Kokoro](https://img.shields.io/badge/Kokoro-TTS-444444)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
 
-## Prerequisites
+## How it works
 
-| Tool | Version | Check |
-|------|---------|-------|
-| Python | 3.10+ | `python --version` |
-| Ollama | installed | `ollama --version` |
-| Qwen3:4b weights | downloaded | `ollama list` |
-| ffmpeg | any | `ffmpeg -version` |
-| PortAudio | any | (for sounddevice) |
-
----
-
-## Step 1 — Install ffmpeg & PortAudio
-
-### macOS
-```bash
-brew install ffmpeg portaudio
+```mermaid
+flowchart LR
+    M[Microphone recording<br/>or uploaded audio] --> W[Whisper tiny<br/>speech to text]
+    W --> G[Gemini<br/>reply with last 3 turns as context]
+    G --> K[Kokoro TTS<br/>4 voices]
+    K --> P[Audio player in the page]
 ```
 
-### Ubuntu / Debian
-```bash
-sudo apt update && sudo apt install -y ffmpeg portaudio19-dev
-```
+- **Two ways in:** record from the microphone (fixed-length recording via `sounddevice`) or upload an audio file.
+- **Speech to text:** OpenAI Whisper `tiny`, run locally on CPU.
+- **Reply:** Gemini over its REST API, with an editable system prompt in the sidebar and the last three exchanges as context.
+- **Text to speech:** Kokoro (American English pipeline), voice picked in the sidebar (`af_heart`, `af_bella`, `am_adam`, `bf_emma`).
+- **Chat history** shown on the page, with a clear button.
+- A fully local variant (Qwen3 4B through Ollama instead of Gemini) is kept as a commented-out `ask_ollama` function in `app.py`.
 
-### Windows
-```bash
-# Install ffmpeg from https://ffmpeg.org/download.html
-# Install portaudio via: pip install pipwin && pipwin install pyaudio
-```
+## Run it
 
----
-
-## Step 2 — Create Python virtual environment
+You need Python 3.10+, ffmpeg and PortAudio (full per-OS steps in [SETUP.md](SETUP.md)).
 
 ```bash
-# Navigate to the project folder
-cd voice_assistant
-
-# Create venv
 python -m venv venv
-
-# Activate
-source venv/bin/activate        # macOS/Linux
-# or
-venv\Scripts\activate           # Windows
-```
-
----
-
-## Step 3 — Install Python dependencies
-
-```bash
-pip install --upgrade pip
+source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-```
-
-> **Note:** Whisper will auto-download the `tiny` model (~75MB) on first run.
-
----
-
-## Step 4 — Verify Ollama + Qwen3:4b
-
-```bash
-# Make sure Ollama is running
-ollama serve &
-
-# Confirm qwen3:4b is available
-ollama list
-# Should show: qwen3:4b
-
-# Quick test
-ollama run qwen3:4b "Say hello in one sentence"
-```
-
----
-
-## Step 5 — Install Kokoro TTS
-
-Kokoro is a lightweight open-source TTS engine:
-
-```bash
-pip install kokoro>=0.9.2
-
-# Kokoro will auto-download voice weights on first use (~200MB)
-# Voices available: af_heart, af_bella, am_adam, bf_emma
-```
-
----
-
-## Step 6 — Run the app
-
-```bash
+cp .env.example .env              # add GEMINI_URL and GEMINI_API_KEY
 streamlit run app.py
 ```
 
-Your browser will open at **http://localhost:8501** 🎉
+Whisper and Kokoro download their model weights on first use.
 
----
+## Status
 
-## How It Works
-
-```
-[Your Voice]
-     ↓
-[Whisper Tiny]  →  transcribes speech to text (local, fast ~1-2s)
-     ↓
-[Qwen3:4b via Ollama]  →  generates intelligent response (local LLM)
-     ↓
-[Kokoro TTS]  →  converts response text to natural speech (local)
-     ↓
-[Streamlit UI]  →  plays audio + shows conversation history
-```
-
----
-
-## Troubleshooting
-
-| Problem | Fix |
-|---------|-----|
-| `No module named whisper` | `pip install openai-whisper` |
-| `ollama.ResponseError` | Make sure `ollama serve` is running |
-| `No module named kokoro` | `pip install kokoro` |
-| No microphone / sounddevice error | Install PortAudio (Step 1) |
-| Slow transcription | Normal on CPU; Whisper tiny is ~1-3s |
-| Ollama connection refused | Run `ollama serve` in a separate terminal |
-
----
-
-## Project Structure
-
-```
-voice_assistant/
-├── app.py              ← Main Streamlit app
-├── requirements.txt    ← Python dependencies
-└── SETUP.md            ← This file
-```
-
----
-
-## Tips for Client Demo
-
-- Use **"Record Voice"** tab for live demo
-- Set recording to **5 seconds** — enough for a clear question
-- Try questions like:
-  - *"What's the capital of France?"*
-  - *"Explain quantum computing in simple terms"*
-  - *"Write me a short poem about technology"*
-- The **sidebar** lets you swap voices and adjust the system prompt live
-- All processing is **100% local** — no internet needed after setup
-
----
-
-*Built with ❤️ — Whisper + Ollama + Kokoro + Streamlit*
+Personal prototype, one file (`app.py`, ~570 lines). No tests. Latency has not been measured.
